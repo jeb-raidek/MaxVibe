@@ -549,8 +549,9 @@ jobs:
             # MSYS2 builds no i686 NSIS package: mingw-w64-nsis is published for ucrt64, clang64 and
             # mingw64 only. cmake/nsis/nsis.cmake treats NSIS as optional and finds makensis on the
             # runner image, so the 32-bit installer is still produced without a pacman package.
-            # Same for ccache: mingw-w64-ccache dropped i686, so use the arch-independent msys ccache.
-            pacman -S --noconfirm git mingw-w64-i686-toolchain p7zip mingw-w64-i686-cmake mingw-w64-i686-ninja mingw-w64-i686-gettext ccache make
+            # mingw-w64-ccache no longer ships an i686 build, and the msys ccache cannot resolve the
+            # native Windows compiler path CMake passes, so this job builds without a compiler cache.
+            pacman -S --noconfirm git mingw-w64-i686-toolchain p7zip mingw-w64-i686-cmake mingw-w64-i686-ninja mingw-w64-i686-gettext make
 
       -  name: Checkout
          uses: actions/checkout@v7
@@ -565,14 +566,6 @@ jobs:
             restore-keys: |
                ${{ runner.os }}-dependencies-
 
-      -  name: Cache ccache
-         uses: actions/cache@v6
-         with:
-            path: ${{ runner.temp }}/.ccache
-            key: ${{ runner.os }}-ccache-${{ github.job }}-${{ github.sha }}
-            restore-keys: |
-               ${{ runner.os }}-ccache-${{ github.job }}-
-
       -  name: Download dependencies
          continue-on-error: true
          run: |
@@ -582,16 +575,9 @@ jobs:
       -  name: Build
          env:
             MSYS2_ROOT: ${{steps.msys2.outputs.msys2-location}}
-            CMAKE_C_COMPILER_LAUNCHER: ccache
-            CMAKE_CXX_COMPILER_LAUNCHER: ccache
          run: |-
-            export CCACHE_DIR="$(cygpath -m '${{ runner.temp }}')/.ccache"
-            echo "ccache dir: $CCACHE_DIR"
-            ccache --show-config 2>/dev/null | grep -i cache_dir || true
-            ccache -z
             cmake --preset msys2-mingw32-${{steps.build_configuration.outputs.preset}}
             cmake --build --preset msys2-mingw32-${{steps.build_configuration.outputs.preset}}
-            ccache -s
 
       -  name: Test
          run: |
