@@ -131,6 +131,8 @@ void SaveLoad_LoadOptions(SmartFileReader& file, bool mode) {
             settings->SetNumericValue("fuel_resource", fuel_resource);
             settings->SetNumericValue("gold_resource", gold_resource);
             settings->SetNumericValue("alien_derelicts", alien_derelicts);
+            settings->SetNumericValue("victory_type", victory_type);
+            settings->SetNumericValue("victory_limit", victory_limit);
 
             ini_setting_victory_type = victory_type;
             ini_setting_victory_limit = victory_limit;
